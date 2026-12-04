@@ -27,12 +27,17 @@ $null = New-Item -ItemType Directory -Path $sessionPath -Force
 $transcriptPath = Join-Path $sessionPath 'transcript.json'
 $logPath = Join-Path $sessionPath 'session.jsonl'
 
+$shellBehavior = if ($env:PSFREEHAND_SHELL_PIPE) {
+    'Commands run in a persistent PowerShell 7 runspace for this ACP conversation. Variables, functions, working directory, and objects persist between commands. The most recent output objects are available in $PSFreehandLastResult.'
+} else {
+    'Commands run in a fresh PowerShell process. Files persist between commands, while variables and functions do not.'
+}
 $systemPrompt = @"
 You are Freehand, a general-purpose agent running in PowerShell 7. You have one tool named powershell that runs a PowerShell command in the working directory. Choose your own workflow and use the tool when useful.
 
 Your editable conversation context is stored at $transcriptPath. The runtime reads this JSON file before each model request. You may inspect, shorten, reorganize, or summarize its items with PowerShell to manage what remains in context. Keep the transcript valid JSON with an items array. After each tool call, the runtime appends the tool result to the file. Do not remove the current task or information needed to finish it.
 
-Commands run in a fresh PowerShell process. Files persist between commands, while variables and functions do not. Work in $((Get-Location).Path).
+$shellBehavior Work in $((Get-Location).Path).
 "@
 
 if (Test-Path -LiteralPath $transcriptPath) {
@@ -78,6 +83,23 @@ function Invoke-PowerShellTool {
     param([string]$Command, [int]$TimeoutSeconds = 120)
     if ($TimeoutSeconds -lt 1 -or $TimeoutSeconds -gt 86400) {
         return 'timeout_seconds must be between 1 and 86400.'
+    }
+    if ($env:PSFREEHAND_SHELL_PIPE) {
+        $pipe = [IO.Pipes.NamedPipeClientStream]::new('.', $env:PSFREEHAND_SHELL_PIPE, [IO.Pipes.PipeDirection]::InOut)
+        try {
+            $pipe.Connect(15000)
+            $writer = [IO.StreamWriter]::new($pipe, [Text.UTF8Encoding]::new($false), 4096, $true)
+            $reader = [IO.StreamReader]::new($pipe, [Text.UTF8Encoding]::new($false), $false, 4096, $true)
+            $writer.AutoFlush = $true
+            $writer.WriteLine((@{ command = $Command; timeout_seconds = $TimeoutSeconds } | ConvertTo-Json -Compress))
+            $line = $reader.ReadLine()
+            if (-not $line) { return 'Persistent PowerShell session disconnected.' }
+            $sessionResult = $line | ConvertFrom-Json -AsHashtable
+            if ($sessionResult.ok) { return [string]$sessionResult.output }
+            return [string]$sessionResult.error
+        } catch {
+            return "Persistent PowerShell command failed. $($_.Exception.Message)"
+        } finally { $pipe.Dispose() }
     }
     $psi = [Diagnostics.ProcessStartInfo]::new((Get-Command pwsh).Source)
     $psi.UseShellExecute = $false

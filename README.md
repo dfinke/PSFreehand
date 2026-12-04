@@ -43,3 +43,13 @@ Each model-requested command runs in a fresh `pwsh` process. Files persist betwe
 ## Scope
 
 This project implements a command-line agent loop with an OpenAI Responses API compatible provider. It does not include a chat UI or desktop application. Streaming, other provider-specific authentication flows, image input, automatic context compaction, and approval controls are not implemented in this first version.
+
+## Intelligent Terminal through ACP
+
+Add a custom ACP agent in Intelligent Terminal with this command:
+
+```text
+pwsh.exe -NoLogo -NoProfile -NonInteractive -File D:\mygit\PSFreehand\acp-agent.ps1
+```
+
+The ACP adapter streams agent text and command progress to the host. It keeps the transcript for each ACP session under `%LOCALAPPDATA%\PSFreehand\sessions` and starts a persistent PowerShell runspace per conversation. Variables and objects remain available between tool calls in that ACP session, including through `$PSFreehandLastResult`. The standalone `PSFreehand.ps1` command continues to use a fresh process for each tool call.
