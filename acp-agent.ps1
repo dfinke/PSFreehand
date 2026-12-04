@@ -111,9 +111,9 @@ try {
             $id = $null
             try {
                 $message = $line | ConvertFrom-Json -AsHashtable -Depth 100
-                $id = $message.id
-                $params = $message.params
-                switch ($message.method) {
+                $id = $message['id']
+                $params = $message['params']
+                switch ($message['method']) {
                     'initialize' {
                         Send-Reply $id @{
                             protocolVersion = $params.protocolVersion
@@ -185,7 +185,7 @@ try {
                         if ($sessions.ContainsKey($sid)) { Save-Session $sid; Stop-Shell $sessions[$sid]; $sessions.Remove($sid) }
                         if ($null -ne $id) { Send-Reply $id @{} }
                     }
-                    default { if ($null -ne $id) { Send-Error $id -32601 "Method not supported: $($message.method)" } }
+                    default { if ($null -ne $id) { Send-Error $id -32601 "Method not supported: $($message['method'])" } }
                 }
             } catch { if ($null -ne $id) { Send-Error $id -32603 $_.Exception.Message } }
         }

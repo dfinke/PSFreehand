@@ -50,8 +50,8 @@ function Wait-AgentReply {
     while ($true) {
         $message = Read-AgentMessage
         if ($null -eq $message) { continue }
-        if ($message.method -eq 'session/update') {
-            $update = $message.params.update
+        if ($message['method'] -eq 'session/update') {
+            $update = $message['params'].update
             switch ($update.sessionUpdate) {
                 'agent_message_chunk' { if ($update.content.text) { [Console]::Write([string]$update.content.text) } }
                 'agent_thought_chunk' { if ($update.content.text) { [Console]::Write([string]$update.content.text) } }
@@ -60,9 +60,9 @@ function Wait-AgentReply {
             }
             continue
         }
-        if ($message.id -eq $Id) {
-            if ($message.error) { throw $message.error.message }
-            return $message.result
+        if ($message['id'] -eq $Id) {
+            if ($message['error']) { throw $message['error'].message }
+            return $message['result']
         }
     }
 }
