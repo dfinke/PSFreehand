@@ -2,15 +2,42 @@
 #requires -Version 7.0
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory, Position = 0)]
-    [ValidateNotNullOrEmpty()]
-    [string]$Prompt
+    [Parameter(Position = 0)]
+    [string]$Prompt,
+
+    [string]$JobPath,
+
+    [switch]$AgentTab
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 [Console]::InputEncoding = [Text.UTF8Encoding]::new($false)
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+
+if ($JobPath) {
+    $job = Get-Content -LiteralPath $JobPath -Raw | ConvertFrom-Json -AsHashtable
+    Remove-Item -LiteralPath $JobPath -Force
+    $Prompt = [string]$job.prompt
+    Set-Location -LiteralPath $job.cwd
+}
+if ([string]::IsNullOrWhiteSpace($Prompt)) { throw 'Pass an initial prompt.' }
+
+if (-not $AgentTab) {
+    $terminal = Get-Command wtcli.exe -CommandType Application -ErrorAction Stop
+    $jobId = [guid]::NewGuid().ToString('N')
+    $jobFile = Join-Path ([IO.Path]::GetTempPath()) "psfreehand-$jobId.json"
+    [IO.File]::WriteAllText($jobFile, (@{ prompt = $Prompt; cwd = (Get-Location).Path } | ConvertTo-Json -Compress), [Text.UTF8Encoding]::new($false))
+    $scriptPath = Join-Path $PSScriptRoot 'Start-PSFreehand.ps1'
+    $pwshPath = Join-Path $PSHOME 'pwsh.exe'
+    $command = '"{0}" -NoLogo -NoProfile -File "{1}" -AgentTab -JobPath "{2}"' -f $pwshPath, $scriptPath, $jobFile
+    $result = & $terminal.Source '--json' 'new-tab' '--command' $command '--cwd' (Get-Location).Path '--title' 'PSFreehand' 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        Remove-Item -LiteralPath $jobFile -Force -ErrorAction SilentlyContinue
+        throw "Intelligent Terminal couldn't open a PSFreehand tab. $($result -join ' ')"
+    }
+    return
+}
 
 $agentPath = Join-Path $PSScriptRoot 'acp-agent.ps1'
 $start = [Diagnostics.ProcessStartInfo]::new((Get-Process -Id $PID).Path)
@@ -54,8 +81,8 @@ function Wait-AgentReply {
             $update = $message['params'].update
             switch ($update.sessionUpdate) {
                 'agent_message_chunk' { if ($update.content.text) { [Console]::Write([string]$update.content.text) } }
-                'agent_thought_chunk' { if ($update.content.text) { [Console]::Write([string]$update.content.text) } }
-                'tool_call' { if ($update.title) { [Console]::WriteLine("`n[$($update.title)]") } }
+                'agent_thought_chunk' { if ($update.content.text) { Set-TabStatus -State working -Message $update.content.text; [Console]::Write([string]$update.content.text) } }
+                'tool_call' { if ($update.title) { Set-TabStatus -State working -Message $update.title; [Console]::WriteLine("`n[$($update.title)]") } }
                 'tool_call_update' { if ($update.content[0].content.text) { [Console]::WriteLine($update.content[0].content.text) } }
             }
             continue
@@ -67,12 +94,33 @@ function Wait-AgentReply {
     }
 }
 
+function Set-TabStatus {
+    param(
+        [ValidateSet('working', 'done', 'error', 'idle')][string]$State,
+        [string]$Message = ''
+    )
+    $progress = if ($State -eq 'working') { 3 } else { 0 }
+    $caption = switch ($State) { working { 'Working' } done { 'Ready' } error { 'Error' } default { 'Ready' } }
+    [Console]::Write("`e]0;PSFreehand · $caption`a`e]9;4;$progress;0`a")
+    $safe = ($Message -replace '\s+', ' ' -replace '[\p{Cc}\p{Cf}]', '').Trim()
+    if ($safe.Length -gt 100) { $safe = $safe.Substring(0, 97).TrimEnd() + '...' }
+    $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($safe))
+    [Console]::Write("`e]7501;state=$State`:msg=$encoded`a")
+}
+
 function Invoke-AgentPrompt([string]$Text) {
     $script:requestId++
     $id = $script:requestId
+    Set-TabStatus -State working -Message 'Sending prompt to the model'
     Send-AgentMessage @{ jsonrpc = '2.0'; id = $id; method = 'session/prompt'; params = @{ sessionId = $script:sessionId; prompt = @(@{ type = 'text'; text = $Text }) } }
-    $null = Wait-AgentReply -Id $id
-    [Console]::WriteLine()
+    try {
+        $null = Wait-AgentReply -Id $id
+        [Console]::WriteLine()
+        Set-TabStatus -State done -Message 'Reply complete'
+    } catch {
+        Set-TabStatus -State error -Message $_.Exception.Message
+        throw
+    }
 }
 
 try {
@@ -94,6 +142,7 @@ try {
     }
 }
 catch {
+    Set-TabStatus -State error -Message $_.Exception.Message
     [Console]::Error.WriteLine("PSFreehand ACP launcher error: $($_.Exception.Message)")
     exit 1
 }

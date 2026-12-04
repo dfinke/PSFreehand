@@ -54,10 +54,10 @@ pwsh.exe -NoLogo -NoProfile -NonInteractive -File D:\mygit\PSFreehand\acp-agent.
 
 The ACP adapter streams agent text and command progress to the host. It keeps the transcript for each ACP session under `%LOCALAPPDATA%\PSFreehand\sessions` and starts a persistent PowerShell runspace per conversation. Variables and objects remain available between tool calls in that ACP session, including through `$PSFreehandLastResult`. The standalone `PSFreehand.ps1` command continues to use a fresh process for each tool call.
 
-To start an ACP conversation directly from an Intelligent Terminal PowerShell tab with its first prompt already submitted, run:
+From a PowerShell tab in Intelligent Terminal, open a new PSFreehand tab and submit its first prompt immediately:
 
 ```powershell
 .\Start-PSFreehand.ps1 'Analyze the CSV files in this folder and write a reusable audit script'
 ```
 
-The launcher starts the ACP agent, sends the prompt, displays progress and tool activity, then stays open for follow-up prompts. Enter `/exit` to close it.
+The new tab shows terminal activity while the model is working and prints model and tool progress in the tab. It then stays open for follow-up prompts. Enter `/exit` to close it.
