@@ -1,0 +1,45 @@
+# PSFreehand
+
+A native PowerShell 7 implementation of the core Freehand agent loop. The model gets one PowerShell command tool and manages its own workflow. Conversation items live in an editable `transcript.json` file.
+
+## Requirements
+
+- PowerShell 7.0 or newer
+- An API key for an OpenAI Responses API compatible endpoint
+
+## Run
+
+Set `OPENAI_API_KEY`, then run a task from the project directory:
+
+```powershell
+$env:OPENAI_API_KEY = 'your-key'
+pwsh -File .\PSFreehand.ps1 'Inspect this repository and summarize its purpose'
+```
+
+Run without a task to start an interactive terminal conversation:
+
+```powershell
+pwsh -File .\PSFreehand.ps1
+```
+
+Enter `/exit` or `/quit` to end it. You can also provide a first task and continue chatting:
+
+```powershell
+pwsh -File .\PSFreehand.ps1 -Interactive 'Review this project structure'
+```
+
+The default model is `gpt-4.1`. Override it with `-Model` or `PSFREEHAND_MODEL`. For an OpenAI-compatible gateway, set `PSFREEHAND_API_BASE` to its API base URL.
+
+PSFreehand stores its session in `.psfreehand` under the current directory by default. Pass `-Session` or set `PSFREEHAND_SESSION` to choose another location. Continue a saved session with:
+
+```powershell
+pwsh -File .\PSFreehand.ps1 -Continue
+```
+
+Use `-Continue` to resume an existing session. With no task, the script enters interactive mode automatically. Pass another task with `-Continue` in one-shot mode to append it to the existing transcript. `transcript.json` contains the model context and can be edited between turns. `session.jsonl` records turn usage and tool output lengths.
+
+Each model-requested command runs in a fresh `pwsh` process. Files persist between calls. PowerShell variables and functions do not. Commands execute with the current user's permissions and are not sandboxed.
+
+## Scope
+
+This project implements a command-line agent loop with an OpenAI Responses API compatible provider. It does not include a chat UI or desktop application. Streaming, other provider-specific authentication flows, image input, automatic context compaction, and approval controls are not implemented in this first version.
