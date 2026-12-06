@@ -12,6 +12,7 @@ param(
 )
 
 #requires -Version 7.0
+#requires -Modules @{ ModuleName = 'PSAISuite'; ModuleVersion = '0.12.0' }
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 

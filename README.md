@@ -5,7 +5,12 @@ A native PowerShell 7 implementation of the core Freehand agent loop. The model 
 ## Requirements
 
 - PowerShell 7.0 or newer
-- An API key for an OpenAI Responses API compatible endpoint
+- PSAISuite 0.12.0 or newer, including `Invoke-ModelTurn`
+- An API key for the selected provider
+
+Install PSAISuite with `Install-Module PSAISuite`. PSFreehand imports it at
+startup. The built-in model-turn adapter currently supports OpenAI Responses.
+Other providers can be added through `Register-ModelTurnProvider`.
 
 ## Run
 
