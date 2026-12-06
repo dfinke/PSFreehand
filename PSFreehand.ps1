@@ -12,12 +12,11 @@ param(
 )
 
 #requires -Version 7.0
-#requires -Modules @{ ModuleName = 'PSAISuite'; ModuleVersion = '0.12.0' }
+#requires -Modules @{ ModuleName = 'PSAISuite'; ModuleVersion = '0.13.0' }
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 if (-not $Model) { $Model = 'openai:gpt-4.1' }
-if (-not $ApiBase) { $ApiBase = 'https://api.openai.com/v1' }
 if (-not $Session) { $Session = Join-Path (Get-Location) '.psfreehand' }
 $interactiveMode = $Interactive -or (-not $Task)
 Import-Module PSAISuite -ErrorAction Stop

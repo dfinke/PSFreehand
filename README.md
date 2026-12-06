@@ -5,11 +5,11 @@ A native PowerShell 7 implementation of the core Freehand agent loop. The model 
 ## Requirements
 
 - PowerShell 7.0 or newer
-- PSAISuite 0.12.0 or newer, including `Invoke-ModelTurn`
+- PSAISuite 0.13.0 or newer, including OpenAI Responses and Anthropic Messages model-turn adapters
 - An API key for the selected provider
 
 Install PSAISuite with `Install-Module PSAISuite`. PSFreehand imports it at
-startup. The built-in model-turn adapter currently supports OpenAI Responses.
+startup. Built-in model-turn adapters support OpenAI Responses and Anthropic Messages.
 Other providers can be added through `Register-ModelTurnProvider`.
 
 ## Run
@@ -34,8 +34,8 @@ configuration to point at the installed `acp-agent.ps1`. It passes the selected
 model into the new tab. Use `Invoke-PSFreehand` for a run in the current
 PowerShell process.
 
-The module manifest requires PSAISuite 0.12.0 or newer. Its built-in
-`Invoke-ModelTurn` adapter currently supports OpenAI Responses. Additional
+The module manifest requires PSAISuite 0.13.0 or newer. Its built-in
+`Invoke-ModelTurn` adapters support OpenAI Responses and Anthropic Messages. Additional
 providers can be registered in the session with `Register-ModelTurnProvider`.
 `PublishToGallery.ps1` validates the manifest and publishes the module when
 you are ready. Set `NugetAPIKey` before running it.

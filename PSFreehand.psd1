@@ -5,7 +5,7 @@
     Author = 'Doug Finke'
     Description = 'A PowerShell agent loop with editable transcript memory and PSAISuite model providers.'
     PowerShellVersion = '7.0'
-    RequiredModules = @(@{ ModuleName = 'PSAISuite'; ModuleVersion = '0.12.0' })
+    RequiredModules = @(@{ ModuleName = 'PSAISuite'; ModuleVersion = '0.13.0' })
     FunctionsToExport = @('Invoke-PSFreehand', 'Start-PSFreehand')
     CmdletsToExport = @()
     VariablesToExport = @()
