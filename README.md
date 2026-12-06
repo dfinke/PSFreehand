@@ -21,13 +21,18 @@ $env:OPENAI_API_KEY = 'your-key'
 pwsh -File .\PSFreehand.ps1 'Inspect this repository and summarize its purpose'
 ```
 
-Install the module locally with `./InstallModule.ps1`, then use the exported
-command from PowerShell:
+Install the module locally with `./InstallModule.ps1`. From an Intelligent
+Terminal PowerShell tab, launch an ACP-backed run in a new tab:
 
 ```powershell
 Import-Module PSFreehand
-Invoke-PSFreehand 'Inspect this repository and summarize its purpose' -Model openai:gpt-4.1
+Start-PSFreehand 'Inspect this repository and summarize its purpose' -Model openai:gpt-4.1
 ```
+
+`Start-PSFreehand` requires Intelligent Terminal's `wtcli.exe` and its ACP
+configuration to point at the installed `acp-agent.ps1`. It passes the selected
+model into the new tab. Use `Invoke-PSFreehand` for a run in the current
+PowerShell process.
 
 The module manifest requires PSAISuite 0.12.0 or newer. Its built-in
 `Invoke-ModelTurn` adapter currently supports OpenAI Responses. Additional
@@ -73,10 +78,10 @@ pwsh.exe -NoLogo -NoProfile -NonInteractive -File D:\mygit\PSFreehand\acp-agent.
 
 The ACP adapter streams agent text and command progress to the host. It keeps the transcript for each ACP session under `%LOCALAPPDATA%\PSFreehand\sessions` and starts a persistent PowerShell runspace per conversation. Variables and objects remain available between tool calls in that ACP session, including through `$PSFreehandLastResult`. The standalone `PSFreehand.ps1` command continues to use a fresh process for each tool call.
 
-From a PowerShell tab in Intelligent Terminal, open a new PSFreehand tab and submit its first prompt immediately:
+After installing the module, from a PowerShell tab in Intelligent Terminal, open a new PSFreehand tab and submit its first prompt immediately:
 
 ```powershell
-.\Start-PSFreehand.ps1 'Analyze the CSV files in this folder and write a reusable audit script'
+Start-PSFreehand 'Analyze the CSV files in this folder and write a reusable audit script'
 ```
 
 The new tab shows terminal activity while the model is working and prints model and tool progress in the tab. It then stays open for follow-up prompts. Enter `/exit` to close it.

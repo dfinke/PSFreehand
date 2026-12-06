@@ -2,5 +2,5 @@ $publicFunctions = Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'Public')
 foreach ($functionFile in $publicFunctions) { . $functionFile.FullName }
 
 Import-Module PSAISuite -MinimumVersion 0.12.0 -ErrorAction Stop
-Register-PSAIModelCompleter -CommandName 'Invoke-PSFreehand'
-Export-ModuleMember -Function 'Invoke-PSFreehand'
+Register-PSAIModelCompleter -CommandName 'Invoke-PSFreehand', 'Start-PSFreehand'
+Export-ModuleMember -Function 'Invoke-PSFreehand', 'Start-PSFreehand'

@@ -5,8 +5,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $manifest = Join-Path $PSScriptRoot 'PSFreehand.psd1'
-$null = Test-ModuleManifest -Path $manifest -ErrorAction Stop
+$module = Test-ModuleManifest -Path $manifest -ErrorAction Stop
 if (-not $NuGetApiKey) { throw 'Set NugetAPIKey or pass -NuGetApiKey.' }
-if ($PSCmdlet.ShouldProcess('PowerShell Gallery', 'Publish PSFreehand 0.1.0')) {
+if ($PSCmdlet.ShouldProcess('PowerShell Gallery', "Publish PSFreehand $($module.Version)")) {
     Publish-Module -Path $manifest -NuGetApiKey $NuGetApiKey -ErrorAction Stop
 }

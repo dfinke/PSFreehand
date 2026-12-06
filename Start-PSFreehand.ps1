@@ -5,6 +5,8 @@ param(
     [Parameter(Position = 0)]
     [string]$Prompt,
 
+    [string]$Model = $env:PSFREEHAND_MODEL,
+
     [string]$JobPath,
 
     [switch]$AgentTab
@@ -19,15 +21,17 @@ if ($JobPath) {
     $job = Get-Content -LiteralPath $JobPath -Raw | ConvertFrom-Json -AsHashtable
     Remove-Item -LiteralPath $JobPath -Force
     $Prompt = [string]$job.prompt
+    if ($job.model) { $Model = [string]$job.model }
     Set-Location -LiteralPath $job.cwd
 }
 if ([string]::IsNullOrWhiteSpace($Prompt)) { throw 'Pass an initial prompt.' }
+if ($Model) { $env:PSFREEHAND_MODEL = $Model }
 
 if (-not $AgentTab) {
     $terminal = Get-Command wtcli.exe -CommandType Application -ErrorAction Stop
     $jobId = [guid]::NewGuid().ToString('N')
     $jobFile = Join-Path ([IO.Path]::GetTempPath()) "psfreehand-$jobId.json"
-    [IO.File]::WriteAllText($jobFile, (@{ prompt = $Prompt; cwd = (Get-Location).Path } | ConvertTo-Json -Compress), [Text.UTF8Encoding]::new($false))
+    [IO.File]::WriteAllText($jobFile, (@{ prompt = $Prompt; model = $Model; cwd = (Get-Location).Path } | ConvertTo-Json -Compress), [Text.UTF8Encoding]::new($false))
     $scriptPath = Join-Path $PSScriptRoot 'Start-PSFreehand.ps1'
     $pwshPath = Join-Path $PSHOME 'pwsh.exe'
     $command = '"{0}" -NoLogo -NoProfile -File "{1}" -AgentTab -JobPath "{2}"' -f $pwshPath, $scriptPath, $jobFile
