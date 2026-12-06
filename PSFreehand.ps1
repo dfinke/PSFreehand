@@ -15,12 +15,12 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-if (-not $Model) { $Model = 'gpt-6-luna' }
+if (-not $Model) { $Model = 'openai:gpt-4.1' }
 if (-not $ApiBase) { $ApiBase = 'https://api.openai.com/v1' }
 if (-not $Session) { $Session = Join-Path (Get-Location) '.psfreehand' }
 $interactiveMode = $Interactive -or (-not $Task)
-$apiKey = $env:OPENAI_API_KEY
-if (-not $apiKey) { throw 'Set OPENAI_API_KEY before starting PSFreehand.' }
+Import-Module PSAISuite -ErrorAction Stop
+Register-PSAIModelCompleter -CommandName 'PSFreehand.ps1'
 
 $sessionPath = [IO.Path]::GetFullPath($Session)
 $null = New-Item -ItemType Directory -Path $sessionPath -Force
@@ -154,8 +154,6 @@ $tool = @{
     strict = $true
 }
 
-$headers = @{ Authorization = "Bearer $apiKey" }
-$uri = $ApiBase.TrimEnd('/') + '/responses'
 Save-Transcript
 
 while ($true) {
@@ -168,18 +166,10 @@ for ($turn = 1; $turn -le $MaxTurns; $turn++) {
     $items = [System.Collections.Generic.List[object]]::new()
     foreach ($item in $edited.items) { $items.Add($item) }
 
-    $body = @{
-        model = $Model
-        instructions = $systemPrompt
-        input = @($items.ToArray())
-        tools = @($tool)
-        parallel_tool_calls = $false
-    } | ConvertTo-Json -Depth 100 -Compress
-
     $modelTimer = [Diagnostics.Stopwatch]::StartNew()
     Write-Host "[turn $turn] Asking $Model..."
     try {
-        $response = Invoke-RestMethod -Uri $uri -Method Post -Headers $headers -ContentType 'application/json' -Body $body -TimeoutSec 600
+        $response = Invoke-ModelTurn -Model $Model -Messages @($items.ToArray()) -Tools @($tool) -Instructions $systemPrompt -ApiBase $ApiBase -TimeoutSec 600
     } catch {
         $modelTimer.Stop()
         Write-Host "[turn $turn] Model request failed after $([math]::Round($modelTimer.Elapsed.TotalSeconds, 1))s." -ForegroundColor Red
@@ -188,9 +178,9 @@ for ($turn = 1; $turn -le $MaxTurns; $turn++) {
     }
     $modelTimer.Stop()
 
-    $calls = @($response.output | Where-Object { $_.type -eq 'function_call' })
+    $calls = @($response.Output | Where-Object { $_.type -eq 'function_call' })
     Write-Host "[turn $turn] Response received in $([math]::Round($modelTimer.Elapsed.TotalSeconds, 1))s. Tool calls: $($calls.Count)."
-    foreach ($outputItem in $response.output) {
+    foreach ($outputItem in $response.Output) {
         if ($outputItem.type -eq 'message') {
             foreach ($part in $outputItem.content) {
                 if ($part.type -eq 'output_text' -and $part.text) { Write-Output $part.text }
