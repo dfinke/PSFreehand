@@ -34,7 +34,9 @@ if (-not $AgentTab) {
     [IO.File]::WriteAllText($jobFile, (@{ prompt = $Prompt; model = $Model; cwd = (Get-Location).Path } | ConvertTo-Json -Compress), [Text.UTF8Encoding]::new($false))
     $scriptPath = Join-Path $PSScriptRoot 'Start-PSFreehand.ps1'
     $pwshPath = Join-Path $PSHOME 'pwsh.exe'
-    $command = '"{0}" -NoLogo -NoProfile -File "{1}" -AgentTab -JobPath "{2}"' -f $pwshPath, $scriptPath, $jobFile
+    # Load the user's profile in the visible tab so provider credentials set
+    # there become environment variables inherited by the ACP worker tree.
+    $command = '"{0}" -NoLogo -File "{1}" -AgentTab -JobPath "{2}"' -f $pwshPath, $scriptPath, $jobFile
     $result = & $terminal.Source '--json' 'new-tab' '--command' $command '--cwd' (Get-Location).Path '--title' 'PSFreehand' 2>&1
     if ($LASTEXITCODE -ne 0) {
         Remove-Item -LiteralPath $jobFile -Force -ErrorAction SilentlyContinue

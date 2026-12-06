@@ -8,6 +8,12 @@ A native PowerShell 7 implementation of the core Freehand agent loop. The model 
 - PSAISuite 0.13.0 or newer, including OpenAI Responses and Anthropic Messages model-turn adapters
 - An API key for the selected provider
 
+PSAISuite reads provider credentials from environment variables, including
+`OPENAI_API_KEY` or `OpenAIKey` for OpenAI and `AnthropicKey` for Anthropic.
+For the new-tab ACP launcher, set the key as an environment variable in your
+PowerShell profile. `Start-PSFreehand` loads that profile in the new tab, and
+the ACP workers inherit its environment.
+
 Install PSAISuite with `Install-Module PSAISuite`. PSFreehand imports it at
 startup. Built-in model-turn adapters support OpenAI Responses and Anthropic Messages.
 Other providers can be added through `Register-ModelTurnProvider`.
