@@ -21,6 +21,20 @@ $env:OPENAI_API_KEY = 'your-key'
 pwsh -File .\PSFreehand.ps1 'Inspect this repository and summarize its purpose'
 ```
 
+Install the module locally with `./InstallModule.ps1`, then use the exported
+command from PowerShell:
+
+```powershell
+Import-Module PSFreehand
+Invoke-PSFreehand 'Inspect this repository and summarize its purpose' -Model openai:gpt-4.1
+```
+
+The module manifest requires PSAISuite 0.12.0 or newer. Its built-in
+`Invoke-ModelTurn` adapter currently supports OpenAI Responses. Additional
+providers can be registered in the session with `Register-ModelTurnProvider`.
+`PublishToGallery.ps1` validates the manifest and publishes the module when
+you are ready. Set `NugetAPIKey` before running it.
+
 Run without a task to start an interactive terminal conversation:
 
 ```powershell
