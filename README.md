@@ -60,7 +60,7 @@ PSFreehand stores its session in `.psfreehand` under the current directory by de
 pwsh -File .\PSFreehand.ps1 -Continue
 ```
 
-Use `-Continue` to resume an existing session. With no task, the script enters interactive mode automatically. Pass another task with `-Continue` in one-shot mode to append it to the existing transcript. `transcript.json` contains the model context and can be edited between turns. `session.jsonl` records turn usage and tool output lengths.
+Each invocation starts a fresh conversation by default. If a transcript already exists in the selected session folder, PSFreehand archives it with a timestamp before starting. Use `-Continue` to resume that transcript. With no task, the script enters interactive mode automatically. Pass another task with `-Continue` in one-shot mode to append it to the existing transcript. `transcript.json` contains the model context and can be edited between turns. `session.jsonl` records turn usage and tool output lengths.
 
 Each model-requested command runs in a fresh `pwsh` process. Files persist between calls. PowerShell variables and functions do not. Commands execute with the current user's permissions and are not sandboxed.
 

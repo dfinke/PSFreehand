@@ -40,7 +40,7 @@ Your editable conversation context is stored at $transcriptPath. The runtime rea
 $shellBehavior Work in $((Get-Location).Path).
 "@
 
-if (Test-Path -LiteralPath $transcriptPath) {
+if ($Continue -and (Test-Path -LiteralPath $transcriptPath)) {
     try {
         $loaded = Get-Content -LiteralPath $transcriptPath -Raw | ConvertFrom-Json -AsHashtable
         if ($loaded -isnot [System.Collections.IDictionary] -or $loaded.items -isnot [array]) {
@@ -52,6 +52,12 @@ if (Test-Path -LiteralPath $transcriptPath) {
         throw "Could not read transcript at '$transcriptPath'. $($_.Exception.Message)"
     }
 } else {
+    if (Test-Path -LiteralPath $transcriptPath) {
+        $archiveName = 'transcript-{0}.json' -f [DateTimeOffset]::UtcNow.ToString('yyyyMMdd-HHmmssfff')
+        $archivePath = Join-Path $sessionPath $archiveName
+        Copy-Item -LiteralPath $transcriptPath -Destination $archivePath
+        Write-Host "Starting a fresh conversation. Previous transcript saved to $archivePath"
+    }
     $items = [System.Collections.Generic.List[object]]::new()
 }
 if ($Task) { $items.Add(@{ role = 'user'; content = $Task }) }
