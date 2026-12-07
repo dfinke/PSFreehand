@@ -77,12 +77,14 @@ function Start-Prompt($Id, [string]$SessionId, $Prompt) {
 
     $session = $sessions[$SessionId]
     Start-Shell $session
-    $scriptPath = Join-Path $PSScriptRoot 'Private\PSFreehand.ps1'
     $start = [Diagnostics.ProcessStartInfo]::new((Get-Process -Id $PID).Path)
-    foreach ($arg in @('-NoLogo', '-NoProfile', '-NonInteractive', '-File', $scriptPath, '-Task', $text, '-Session', $session.path)) {
+    $manifestPath = Join-Path $PSScriptRoot 'PSFreehand.psd1'
+    $quote = { param([string]$value) "'" + $value.Replace("'", "''") + "'" }
+    $invoke = "Import-Module $(& $quote $manifestPath) -Force; Invoke-PSFreehand -Task $(& $quote $text) -Session $(& $quote $session.path)"
+    if ($session.started) { $invoke += ' -Continue' }
+    foreach ($arg in @('-NoLogo', '-NoProfile', '-NonInteractive', '-Command', $invoke)) {
         [void]$start.ArgumentList.Add($arg)
     }
-    if ($session.started) { $start.ArgumentList.Add('-Continue') }
     $start.WorkingDirectory = $session.cwd
     $start.Environment['PSFREEHAND_SHELL_PIPE'] = $session.ShellPipe
     $start.UseShellExecute = $false
