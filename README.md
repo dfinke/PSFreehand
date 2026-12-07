@@ -25,7 +25,7 @@ Set your provider key, import the module, then run a task:
 ```powershell
 $env:OPENAI_API_KEY = 'your-key'
 Import-Module PSFreehand
-Invoke-PSFreehand 'Inspect this repository and summarize its purpose' -Model openai:gpt-4.1
+Invoke-PSFreehand 'Inspect this repository and summarize its purpose' -Model openai:gpt-6-luna
 ```
 
 Install the module locally with `./InstallModule.ps1`. From an Intelligent
@@ -33,7 +33,7 @@ Terminal PowerShell tab, launch an ACP-backed run in a new tab:
 
 ```powershell
 Import-Module PSFreehand
-Start-PSFreehand 'Inspect this repository and summarize its purpose' -Model openai:gpt-4.1
+Start-PSFreehand 'Inspect this repository and summarize its purpose' -Model openai:gpt-6-luna
 ```
 
 `Start-PSFreehand` requires Intelligent Terminal's `wtcli.exe` and its ACP
@@ -59,7 +59,10 @@ Enter `/exit` or `/quit` to end it. You can also provide a first task and contin
 Invoke-PSFreehand -Interactive 'Review this project structure'
 ```
 
-The default model is `gpt-4.1`. Override it with `-Model` or `PSFREEHAND_MODEL`. For an OpenAI-compatible gateway, set `PSFREEHAND_API_BASE` to its API base URL.
+Turn, usage, and tool progress are shown by default. Pass `-Quiet` to `Invoke-PSFreehand`
+or `Start-PSFreehand` to hide that status chatter while keeping assistant replies and errors visible.
+
+The default model is `openai:gpt-6-luna`. Override it with `-Model` or `PSFREEHAND_MODEL`. For an OpenAI-compatible gateway, set `PSFREEHAND_API_BASE` to its API base URL.
 
 PSFreehand stores its session in `.psfreehand` under the current directory by default. Pass `-Session` or set `PSFREEHAND_SESSION` to choose another location. Continue a saved session with:
 

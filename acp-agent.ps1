@@ -1,7 +1,9 @@
 # ACP transport for Intelligent Terminal. Standard output is reserved for JSON-RPC.
 #requires -Version 7.0
 [CmdletBinding()]
-param()
+param(
+    [switch]$Quiet
+)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -81,6 +83,7 @@ function Start-Prompt($Id, [string]$SessionId, $Prompt) {
     $manifestPath = Join-Path $PSScriptRoot 'PSFreehand.psd1'
     $quote = { param([string]$value) "'" + $value.Replace("'", "''") + "'" }
     $invoke = "Import-Module $(& $quote $manifestPath) -Force; Invoke-PSFreehand -Task $(& $quote $text) -Session $(& $quote $session.path)"
+    if ($Quiet) { $invoke += ' -Quiet' }
     if ($session.started) { $invoke += ' -Continue' }
     foreach ($arg in @('-NoLogo', '-NoProfile', '-NonInteractive', '-Command', $invoke)) {
         [void]$start.ArgumentList.Add($arg)
