@@ -45,7 +45,7 @@ if (-not $AgentTab) {
     return
 }
 
-$agentPath = Join-Path $PSScriptRoot 'acp-agent.ps1'
+    $agentPath = Join-Path $PSScriptRoot '..\acp-agent.ps1'
 $start = [Diagnostics.ProcessStartInfo]::new((Get-Process -Id $PID).Path)
 foreach ($arg in @('-NoLogo', '-NoProfile', '-NonInteractive', '-File', $agentPath)) { [void]$start.ArgumentList.Add($arg) }
 $start.UseShellExecute = $false

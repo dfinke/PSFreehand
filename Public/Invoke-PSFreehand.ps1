@@ -10,7 +10,7 @@ function Invoke-PSFreehand {
         [switch]$Interactive
     )
 
-    $runner = Join-Path $PSScriptRoot '..\PSFreehand.ps1'
+    $runner = Join-Path $PSScriptRoot '..\Private\PSFreehand.ps1'
     $args = @{}
     foreach ($name in 'Task','Model','ApiBase','Session','MaxTurns','Continue','Interactive') {
         if ($PSBoundParameters.ContainsKey($name)) { $args[$name] = $PSBoundParameters[$name] }

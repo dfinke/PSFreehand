@@ -20,7 +20,6 @@ if (-not $Model) { $Model = 'openai:gpt-4.1' }
 if (-not $Session) { $Session = Join-Path (Get-Location) '.psfreehand' }
 $interactiveMode = $Interactive -or (-not $Task)
 Import-Module PSAISuite -ErrorAction Stop
-Register-PSAIModelCompleter -CommandName 'PSFreehand.ps1'
 
 $sessionPath = [IO.Path]::GetFullPath($Session)
 $null = New-Item -ItemType Directory -Path $sessionPath -Force

@@ -5,7 +5,7 @@ function Start-PSFreehand {
         [string]$Model = $env:PSFREEHAND_MODEL
     )
 
-    $launcher = Join-Path $PSScriptRoot '..\Start-PSFreehand.ps1'
+    $launcher = Join-Path $PSScriptRoot '..\Private\Start-PSFreehand.ps1'
     $arguments = @{ Prompt = $Prompt }
     if ($PSBoundParameters.ContainsKey('Model')) { $arguments.Model = $Model }
     & $launcher @arguments

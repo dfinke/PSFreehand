@@ -20,11 +20,12 @@ Other providers can be added through `Register-ModelTurnProvider`.
 
 ## Run
 
-Set `OPENAI_API_KEY`, then run a task from the project directory:
+Set your provider key, import the module, then run a task:
 
 ```powershell
 $env:OPENAI_API_KEY = 'your-key'
-pwsh -File .\PSFreehand.ps1 'Inspect this repository and summarize its purpose'
+Import-Module PSFreehand
+Invoke-PSFreehand 'Inspect this repository and summarize its purpose' -Model openai:gpt-4.1
 ```
 
 Install the module locally with `./InstallModule.ps1`. From an Intelligent
@@ -49,13 +50,13 @@ you are ready. Set `NugetAPIKey` before running it.
 Run without a task to start an interactive terminal conversation:
 
 ```powershell
-pwsh -File .\PSFreehand.ps1
+Invoke-PSFreehand
 ```
 
 Enter `/exit` or `/quit` to end it. You can also provide a first task and continue chatting:
 
 ```powershell
-pwsh -File .\PSFreehand.ps1 -Interactive 'Review this project structure'
+Invoke-PSFreehand -Interactive 'Review this project structure'
 ```
 
 The default model is `gpt-4.1`. Override it with `-Model` or `PSFREEHAND_MODEL`. For an OpenAI-compatible gateway, set `PSFREEHAND_API_BASE` to its API base URL.
@@ -63,7 +64,7 @@ The default model is `gpt-4.1`. Override it with `-Model` or `PSFREEHAND_MODEL`.
 PSFreehand stores its session in `.psfreehand` under the current directory by default. Pass `-Session` or set `PSFREEHAND_SESSION` to choose another location. Continue a saved session with:
 
 ```powershell
-pwsh -File .\PSFreehand.ps1 -Continue
+Invoke-PSFreehand -Continue
 ```
 
 Each invocation starts a fresh conversation by default. If a transcript already exists in the selected session folder, PSFreehand archives it with a timestamp before starting. Use `-Continue` to resume that transcript. With no task, the script enters interactive mode automatically. Pass another task with `-Continue` in one-shot mode to append it to the existing transcript. `transcript.json` contains the model context and can be edited between turns. `session.jsonl` records turn usage and tool output lengths.
@@ -78,11 +79,10 @@ This project implements a command-line agent loop with an OpenAI Responses API c
 
 Add a custom ACP agent in Intelligent Terminal with this command:
 
-```text
-pwsh.exe -NoLogo -NoProfile -NonInteractive -File D:\mygit\PSFreehand\acp-agent.ps1
-```
+Configure the ACP agent to run the installed module's `acp-agent.ps1`, for example
+`pwsh.exe -NoLogo -NoProfile -NonInteractive -File <PSFreehand-module-path>\acp-agent.ps1`.
 
-The ACP adapter streams agent text and command progress to the host. It keeps the transcript for each ACP session under `%LOCALAPPDATA%\PSFreehand\sessions` and starts a persistent PowerShell runspace per conversation. Variables and objects remain available between tool calls in that ACP session, including through `$PSFreehandLastResult`. The standalone `PSFreehand.ps1` command continues to use a fresh process for each tool call.
+The ACP adapter streams agent text and command progress to the host. It keeps the transcript for each ACP session under `%LOCALAPPDATA%\PSFreehand\sessions` and starts a persistent PowerShell runspace per conversation. Variables and objects remain available between tool calls in that ACP session, including through `$PSFreehandLastResult`. `Invoke-PSFreehand` uses a fresh process for each tool call.
 
 After installing the module, from a PowerShell tab in Intelligent Terminal, open a new PSFreehand tab and submit its first prompt immediately:
 

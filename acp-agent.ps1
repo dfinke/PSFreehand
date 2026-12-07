@@ -77,7 +77,7 @@ function Start-Prompt($Id, [string]$SessionId, $Prompt) {
 
     $session = $sessions[$SessionId]
     Start-Shell $session
-    $scriptPath = Join-Path $PSScriptRoot 'PSFreehand.ps1'
+    $scriptPath = Join-Path $PSScriptRoot 'Private\PSFreehand.ps1'
     $start = [Diagnostics.ProcessStartInfo]::new((Get-Process -Id $PID).Path)
     foreach ($arg in @('-NoLogo', '-NoProfile', '-NonInteractive', '-File', $scriptPath, '-Task', $text, '-Session', $session.path)) {
         [void]$start.ArgumentList.Add($arg)
