@@ -157,7 +157,8 @@ function Start-PSFreehand {
         Sends a prompt to the ACP session and waits for it to finish.
         #>
         param(
-            [string]$Text
+            [string]$Text,
+            [string]$SessionId
         )
         $script:requestId++
         $id = $script:requestId
@@ -167,7 +168,7 @@ function Start-PSFreehand {
             id      = $id
             method  = 'session/prompt'
             params  = @{
-                sessionId = $script:sessionId
+                sessionId = $SessionId
                 prompt    = @(
                     @{
                         type = 'text'
@@ -218,11 +219,11 @@ function Start-PSFreehand {
         if (-not $sessionId) { throw 'The PSFreehand agent did not create an ACP session.' }
 
         if (-not $Quiet) { Write-Host "PSFreehand ACP session $sessionId. Enter /exit to leave." }
-        Invoke-AgentPrompt -Text $Prompt
+        Invoke-AgentPrompt -Text $Prompt -SessionId $sessionId
         while ($true) {
             $nextPrompt = Read-Host 'You'
             if ($null -eq $nextPrompt -or $nextPrompt.Trim() -in @('/exit', '/quit')) { break }
-            if (-not [string]::IsNullOrWhiteSpace($nextPrompt)) { Invoke-AgentPrompt -Text $nextPrompt }
+            if (-not [string]::IsNullOrWhiteSpace($nextPrompt)) { Invoke-AgentPrompt -Text $nextPrompt -SessionId $sessionId }
         }
     }
     catch {
