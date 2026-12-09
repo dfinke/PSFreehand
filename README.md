@@ -5,17 +5,20 @@ A native PowerShell 7 implementation of the core Freehand agent loop. The model 
 ## Requirements
 
 - PowerShell 7.0 or newer
-- PSAISuite 0.13.0 or newer, including OpenAI Responses and Anthropic Messages model-turn adapters
+- PSAISuite 0.14.0 or newer, including OpenAI Responses, Anthropic Messages, and Google Gemini model-turn adapters
 - An API key for the selected provider
 
 PSAISuite reads provider credentials from environment variables, including
-`OPENAI_API_KEY` or `OpenAIKey` for OpenAI and `AnthropicKey` for Anthropic.
+`OPENAI_API_KEY` or `OpenAIKey` for OpenAI, `AnthropicKey` for Anthropic, and
+`GeminiKey` or `GEMINI_API_KEY` for Google Gemini.
 For the new-tab ACP launcher, set the key as an environment variable in your
 PowerShell profile. `Start-PSFreehand` loads that profile in the new tab, and
 the ACP workers inherit its environment.
 
-Install PSAISuite with `Install-Module PSAISuite`. PSFreehand imports it at
-startup. Built-in model-turn adapters support OpenAI Responses and Anthropic Messages.
+Install PSAISuite 0.14.0 or newer with
+`Install-Module PSAISuite -MinimumVersion 0.14.0`. PSFreehand imports it at startup.
+Built-in model-turn adapters support OpenAI Responses, Anthropic Messages, and
+Google Gemini GenerateContent.
 Other providers can be added through `Register-ModelTurnProvider`.
 
 ## Run
@@ -26,6 +29,14 @@ Set your provider key, import the module, then run a task:
 $env:OPENAI_API_KEY = 'your-key'
 Import-Module PSFreehand
 Invoke-PSFreehand 'Inspect this repository and summarize its purpose' -Model openai:gpt-6-luna
+```
+
+To use Google Gemini instead, set `GeminiKey` or `GEMINI_API_KEY` and select a
+Google model:
+
+```powershell
+$env:GeminiKey = 'your-gemini-api-key'
+Invoke-PSFreehand 'What is the capital of France?' -Model google:gemini-4-neon
 ```
 
 Install the module locally with `./InstallModule.ps1`. From an Intelligent
@@ -41,8 +52,9 @@ configuration to point at the installed `acp-agent.ps1`. It passes the selected
 model into the new tab. Use `Invoke-PSFreehand` for a run in the current
 PowerShell process.
 
-The module manifest requires PSAISuite 0.13.0 or newer. Its built-in
-`Invoke-ModelTurn` adapters support OpenAI Responses and Anthropic Messages. Additional
+The module manifest requires PSAISuite 0.14.0 or newer. Its built-in
+`Invoke-ModelTurn` adapters support OpenAI Responses, Anthropic Messages, and Google
+Gemini GenerateContent. Additional
 providers can be registered in the session with `Register-ModelTurnProvider`.
 `PublishToGallery.ps1` validates the manifest and publishes the module when
 you are ready. Set `NugetAPIKey` before running it.
@@ -76,7 +88,7 @@ Each model-requested command runs in a fresh `pwsh` process. Files persist betwe
 
 ## Scope
 
-This project implements a command-line agent loop with an OpenAI Responses API compatible provider. It does not include a chat UI or desktop application. Streaming, other provider-specific authentication flows, image input, automatic context compaction, and approval controls are not implemented in this first version.
+This project implements a command-line agent loop with OpenAI Responses, Anthropic Messages, and Google Gemini GenerateContent providers. It does not include a chat UI or desktop application. Streaming, image input, automatic context compaction, and approval controls are not implemented in this first version.
 
 ## Intelligent Terminal through ACP
 
