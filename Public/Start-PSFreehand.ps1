@@ -1,4 +1,11 @@
 function Start-PSFreehand {
+    <#
+    .SYNOPSIS
+    Starts a PSFreehand agent in an Intelligent Terminal tab.
+
+    .DESCRIPTION
+    Opens a new terminal tab and streams an ACP-backed interactive agent session there.
+    #>
     [CmdletBinding()]
     param(
         [Parameter(Position = 0)][string]$Prompt,
@@ -70,13 +77,25 @@ function Start-PSFreehand {
     $script:requestId = 0
 
     function Send-AgentMessage {
-        param([Parameter(Mandatory)][hashtable]$Message)
+        <#
+        .SYNOPSIS
+        Sends one JSON-RPC message to the ACP agent process.
+        #>
+        param(
+            [Parameter(Mandatory)][hashtable]$Message
+        )
         $agent.StandardInput.WriteLine(($Message | ConvertTo-Json -Depth 100 -Compress))
         $agent.StandardInput.Flush()
     }
 
     function Read-AgentMessage {
-        param([int]$TimeoutMs = 50)
+        <#
+        .SYNOPSIS
+        Reads one ACP message when it arrives before the timeout.
+        #>
+        param(
+            [int]$TimeoutMs = 50
+        )
         if (-not $script:pendingRead) { $script:pendingRead = $agent.StandardOutput.ReadLineAsync() }
         if (-not $script:pendingRead.Wait($TimeoutMs)) { return $null }
         $line = $script:pendingRead.Result
@@ -86,7 +105,13 @@ function Start-PSFreehand {
     }
 
     function Wait-AgentReply {
-        param([Parameter(Mandatory)][int]$Id)
+        <#
+        .SYNOPSIS
+        Waits for an ACP reply while forwarding session updates to the terminal.
+        #>
+        param(
+            [Parameter(Mandatory)][int]$Id
+        )
         while ($true) {
             $message = Read-AgentMessage
             if ($null -eq $message) { continue }
@@ -108,6 +133,10 @@ function Start-PSFreehand {
     }
 
     function Set-TabStatus {
+        <#
+        .SYNOPSIS
+        Updates the terminal tab's title, progress indicator, and status message.
+        #>
         param(
             [ValidateSet('working', 'done', 'error', 'idle')][string]$State,
             [string]$Message = ''
@@ -122,7 +151,14 @@ function Start-PSFreehand {
         [Console]::Write("`e]7501;state=$State`:msg=$encoded`a")
     }
 
-    function Invoke-AgentPrompt([string]$Text) {
+    function Invoke-AgentPrompt {
+        <#
+        .SYNOPSIS
+        Sends a prompt to the ACP session and waits for it to finish.
+        #>
+        param(
+            [string]$Text
+        )
         $script:requestId++
         $id = $script:requestId
         Set-TabStatus -State working -Message 'Sending prompt to the model'

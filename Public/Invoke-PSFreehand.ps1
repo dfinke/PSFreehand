@@ -1,4 +1,11 @@
 function Invoke-PSFreehand {
+    <#
+    .SYNOPSIS
+    Runs an interactive or task-driven Freehand session.
+
+    .DESCRIPTION
+    Sends model turns, executes requested PowerShell commands, and records transcript and usage data.
+    #>
     [CmdletBinding()]
     param(
         [Parameter(Position = 0)][string]$Task,
@@ -85,6 +92,10 @@ $shellBehavior Work in $((Get-Location).Path).
     }
 
     function Save-Transcript {
+        <#
+        .SYNOPSIS
+        Writes the current conversation items to transcript.json.
+        #>
         $json = @{
             items = @($items.ToArray())
         } | ConvertTo-Json -Depth 100
@@ -92,6 +103,10 @@ $shellBehavior Work in $((Get-Location).Path).
     }
 
     function Add-LogEntry {
+        <#
+        .SYNOPSIS
+        Appends a timestamped event to the session log.
+        #>
         param(
             [Parameter(Mandatory)][hashtable]$Entry
         )
@@ -102,6 +117,10 @@ $shellBehavior Work in $((Get-Location).Path).
     }
 
     function Get-UsageCount {
+        <#
+        .SYNOPSIS
+        Reads a token count from one of the supported provider usage fields.
+        #>
         param(
             $Usage,
             [string[]]$Paths
@@ -147,7 +166,14 @@ $shellBehavior Work in $((Get-Location).Path).
     $sessionTimer = [Diagnostics.Stopwatch]::StartNew()
 
     function Invoke-PowerShellTool {
-        param([string]$Command, [int]$TimeoutSeconds = 120)
+        <#
+        .SYNOPSIS
+        Runs a model-requested command in the session's PowerShell environment.
+        #>
+        param(
+            [string]$Command,
+            [int]$TimeoutSeconds = 120
+        )
         if ($TimeoutSeconds -lt 1 -or $TimeoutSeconds -gt 86400) {
             return 'timeout_seconds must be between 1 and 86400.'
         }
@@ -365,6 +391,13 @@ $shellBehavior Work in $((Get-Location).Path).
         if (-not $interactiveMode) { break }
         $nextMessage = Read-Host 'You'
         if (-not $nextMessage -or $nextMessage -eq '/exit' -or $nextMessage -eq '/quit') { break }
+        # Adopt edits made while Read-Host was waiting before adding the next user message.
+        $edited = Get-Content -LiteralPath $transcriptPath -Raw | ConvertFrom-Json -AsHashtable
+        if ($edited -isnot [System.Collections.IDictionary] -or $edited.items -isnot [array]) {
+            throw "Transcript was edited into an invalid shape. Expected { items: [...] } in $transcriptPath"
+        }
+        $items = [System.Collections.Generic.List[object]]::new()
+        foreach ($item in $edited.items) { $items.Add($item) }
         $items.Add(@{
                 role    = 'user'
                 content = $nextMessage
