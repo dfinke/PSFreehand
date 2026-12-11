@@ -29,10 +29,9 @@ Provider credentials are read from environment variables:
 
 ## Install from this repository
 
-Clone the repository, install the required PSAISuite version as described above, then copy PSFreehand into a directory on `PSModulePath`:
+After PSAISuite 0.14.0 or newer is installed, clone this repository and copy PSFreehand into a directory on `PSModulePath`:
 
 ```powershell
-Install-Module PSAISuite -MinimumVersion 0.14.0 -Scope CurrentUser
 git clone https://github.com/dfinke/PSFreehand.git
 Set-Location .\PSFreehand
 ./InstallModule.ps1
