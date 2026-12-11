@@ -1,108 +1,111 @@
 # PSFreehand
 
-A native PowerShell 7 implementation of the core Freehand agent loop. The model gets one PowerShell command tool and manages its own workflow. Conversation items live in an editable `transcript.json` file.
+PSFreehand is a native PowerShell 7 implementation of the core [Freehand](https://github.com/microsoft/Freehand) agent loop. The model gets one PowerShell command tool and chooses its own workflow. Its editable `transcript.json` holds the conversation context between turns.
 
 ## Requirements
 
 - PowerShell 7.0 or newer
-- PSAISuite 0.14.0 or newer, including OpenAI Responses, Anthropic Messages, and Google Gemini model-turn adapters
-- An API key for the selected provider
+- PSAISuite 0.14.0 or newer
+- An API key for the provider and access to the selected model
 
-PSAISuite reads provider credentials from environment variables, including
-`OPENAI_API_KEY` or `OpenAIKey` for OpenAI, `AnthropicKey` for Anthropic, and
-`GeminiKey` or `GEMINI_API_KEY` for Google Gemini.
-For the new-tab ACP launcher, set the key as an environment variable in your
-PowerShell profile. `Start-PSFreehand` loads that profile in the new tab, and
-the ACP workers inherit its environment.
-
-Install PSAISuite 0.14.0 or newer with
-`Install-Module PSAISuite -MinimumVersion 0.14.0`. PSFreehand imports it at startup.
-Built-in model-turn adapters support OpenAI Responses, Anthropic Messages, and
-Google Gemini GenerateContent.
-Other providers can be added through `Register-ModelTurnProvider`.
-
-## Run
-
-Set your provider key, import the module, then run a task:
+PSAISuite 0.14.0 adds the model-turn adapters used here. If that version is not available from your configured PowerShell repository yet, install the branch currently under review:
 
 ```powershell
-$env:OPENAI_API_KEY = 'your-key'
+git clone --branch feature/invoke-model-turn https://github.com/dfinke/psaisuite.git .\PSAISuite-source
+Push-Location .\PSAISuite-source
+./InstallModule.ps1
+Pop-Location
+```
+
+See the [PSAISuite model-turn pull request](https://github.com/dfinke/psaisuite/pull/80) for that dependency's changes.
+
+Provider credentials are read from environment variables:
+
+| Provider | Model prefix | Key environment variable |
+| --- | --- | --- |
+| OpenAI | `openai:` | `OPENAI_API_KEY` or `OpenAIKey` |
+| Anthropic | `anthropic:` | `AnthropicKey` |
+| Google Gemini | `google:` | `GeminiKey` or `GEMINI_API_KEY` |
+
+## Install from this repository
+
+Clone the repository, install the required PSAISuite version as described above, then copy PSFreehand into a directory on `PSModulePath`:
+
+```powershell
+Install-Module PSAISuite -MinimumVersion 0.14.0 -Scope CurrentUser
+git clone https://github.com/dfinke/PSFreehand.git
+Set-Location .\PSFreehand
+./InstallModule.ps1
+Import-Module PSFreehand
+Get-Command Invoke-PSFreehand, Start-PSFreehand
+```
+
+`InstallModule.ps1` installs into the first directory in `PSModulePath`. To choose another destination, pass `-Destination`.
+
+## Run a task or chat interactively
+
+Set a key for the provider you plan to use, import the module, and invoke it:
+
+```powershell
+$env:OPENAI_API_KEY = 'your-openai-api-key'
 Import-Module PSFreehand
 Invoke-PSFreehand 'Inspect this repository and summarize its purpose' -Model openai:gpt-6-luna
 ```
 
-To use Google Gemini instead, set `GeminiKey` or `GEMINI_API_KEY` and select a
-Google model:
+For Google Gemini, for example:
 
 ```powershell
 $env:GeminiKey = 'your-gemini-api-key'
 Invoke-PSFreehand 'What is the capital of France?' -Model google:gemini-4-neon
 ```
 
-Install the module locally with `./InstallModule.ps1`. From an Intelligent
-Terminal PowerShell tab, launch an ACP-backed run in a new tab:
-
-```powershell
-Import-Module PSFreehand
-Start-PSFreehand 'Inspect this repository and summarize its purpose' -Model openai:gpt-6-luna
-```
-
-`Start-PSFreehand` requires Intelligent Terminal's `wtcli.exe` and its ACP
-configuration to point at the installed `acp-agent.ps1`. It passes the selected
-model into the new tab. Use `Invoke-PSFreehand` for a run in the current
-PowerShell process.
-
-The module manifest requires PSAISuite 0.14.0 or newer. Its built-in
-`Invoke-ModelTurn` adapters support OpenAI Responses, Anthropic Messages, and Google
-Gemini GenerateContent. Additional
-providers can be registered in the session with `Register-ModelTurnProvider`.
-`PublishToGallery.ps1` validates the manifest and publishes the module when
-you are ready. Set `NugetAPIKey` before running it.
-
-Run without a task to start an interactive terminal conversation:
-
-```powershell
-Invoke-PSFreehand
-```
-
-Enter `/exit` or `/quit` to end it. You can also provide a first task and continue chatting:
+Run `Invoke-PSFreehand` without a task to enter interactive mode. To provide the first prompt and continue chatting afterward, use `-Interactive`:
 
 ```powershell
 Invoke-PSFreehand -Interactive 'Review this project structure'
 ```
 
-Turn, usage, and tool progress are shown by default. Pass `-Quiet` to `Invoke-PSFreehand`
-or `Start-PSFreehand` to hide that status chatter while keeping assistant replies and errors visible.
+Enter `/exit` or `/quit` to leave interactive mode. The default model is `openai:gpt-6-luna`; choose another with `-Model` or set `PSFREEHAND_MODEL`. `-Quiet` hides turn, usage, and tool progress while leaving replies and errors visible. For an OpenAI-compatible gateway, set `PSFREEHAND_API_BASE` to its API base URL.
 
-The default model is `openai:gpt-6-luna`. Override it with `-Model` or `PSFREEHAND_MODEL`. For an OpenAI-compatible gateway, set `PSFREEHAND_API_BASE` to its API base URL.
+## Sessions and transcripts
 
-PSFreehand stores its session in `.psfreehand` under the current directory by default. Pass `-Session` or set `PSFREEHAND_SESSION` to choose another location. Continue a saved session with:
+By default, session files are stored in `.psfreehand` under the current directory. Set `PSFREEHAND_SESSION` or pass `-Session` to use another folder. A new invocation starts a fresh conversation and archives an existing transcript with a timestamp. Resume the saved transcript with:
 
 ```powershell
 Invoke-PSFreehand -Continue
 ```
 
-Each invocation starts a fresh conversation by default. If a transcript already exists in the selected session folder, PSFreehand archives it with a timestamp before starting. Use `-Continue` to resume that transcript. With no task, the script enters interactive mode automatically. Pass another task with `-Continue` in one-shot mode to append it to the existing transcript. `transcript.json` contains the model context and can be edited between turns. `session.jsonl` records turn usage and tool output lengths.
+With `-Continue`, you can also provide a new task to append it to the existing conversation. `transcript.json` is the model context: PSFreehand reads it before each model request, so edits made while an interactive session is waiting are picked up on the next turn. `session.jsonl` records model usage, timings, and tool output lengths.
 
-Each model-requested command runs in a fresh `pwsh` process. Files persist between calls. PowerShell variables and functions do not. Commands execute with the current user's permissions and are not sandboxed.
+In the standard `Invoke-PSFreehand` loop, every requested command runs in a fresh `pwsh` process. Files persist between commands, but PowerShell variables and functions do not. Commands run with the current user's permissions; this harness does not sandbox them.
 
-## Scope
+## Intelligent Terminal
 
-This project implements a command-line agent loop with OpenAI Responses, Anthropic Messages, and Google Gemini GenerateContent providers. It does not include a chat UI or desktop application. Streaming, image input, automatic context compaction, and approval controls are not implemented in this first version.
+There are two ways to use PSFreehand from Intelligent Terminal.
 
-## Intelligent Terminal through ACP
+### Launch a new PSFreehand tab
 
-Add a custom ACP agent in Intelligent Terminal with this command:
-
-Configure the ACP agent to run the installed module's `acp-agent.ps1`, for example
-`pwsh.exe -NoLogo -NoProfile -NonInteractive -File <PSFreehand-module-path>\acp-agent.ps1`.
-
-The ACP adapter streams agent text and command progress to the host. It keeps the transcript for each ACP session under `%LOCALAPPDATA%\PSFreehand\sessions` and starts a persistent PowerShell runspace per conversation. Variables and objects remain available between tool calls in that ACP session, including through `$PSFreehandLastResult`. `Invoke-PSFreehand` uses a fresh process for each tool call.
-
-After installing the module, from a PowerShell tab in Intelligent Terminal, open a new PSFreehand tab and submit its first prompt immediately:
+From an Intelligent Terminal PowerShell tab, run:
 
 ```powershell
-Start-PSFreehand 'Analyze the CSV files in this folder and write a reusable audit script'
+Import-Module PSFreehand
+Start-PSFreehand 'Analyze the CSV files in this folder and write a reusable audit script' -Model openai:gpt-6-luna
 ```
 
-The new tab shows terminal activity while the model is working and prints model and tool progress in the tab. It then stays open for follow-up prompts. Enter `/exit` to close it.
+This opens a new tab, starts the ACP session, sends the prompt, and leaves the tab ready for follow-up prompts. Enter `/exit` to leave. `Start-PSFreehand` requires Intelligent Terminal's `wtcli.exe` to be available on `PATH`. The new tab loads the PowerShell profile, so provider keys set there are inherited by its worker processes.
+
+### Register PSFreehand as an ACP agent
+
+To launch PSFreehand through a host's ACP agent configuration, set its command to `pwsh.exe` and pass the installed module's `acp-agent.ps1` as the script. For example, replace `<module-path>` with the path shown by `(Get-Module PSFreehand).ModuleBase`:
+
+```text
+pwsh.exe -NoLogo -NoProfile -NonInteractive -File "<module-path>\acp-agent.ps1"
+```
+
+The ACP agent stores session transcripts under `%LOCALAPPDATA%\PSFreehand\sessions` by default. Each ACP conversation has a persistent PowerShell runspace: variables, functions, working directory, and objects survive between tool calls. The latest command output objects are available through `$PSFreehandLastResult`. Set `PSFREEHAND_STATE_DIR` to change the ACP session storage location.
+
+## Scope and publishing
+
+PSFreehand provides a command-line agent loop with OpenAI Responses, Anthropic Messages, and Google Gemini GenerateContent adapters through PSAISuite. Additional providers can be registered through PSAISuite's `Register-ModelTurnProvider`. Streaming model responses, image input, automatic context compaction, and approval controls are not implemented.
+
+`PublishToGallery.ps1` validates the module manifest and publishes the module when you are ready. Set `NugetAPIKey` or pass `-NuGetApiKey`; use `-WhatIf` to preview the publish action.

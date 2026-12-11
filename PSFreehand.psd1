@@ -1,6 +1,6 @@
 @{
     RootModule = 'PSFreehand.psm1'
-    ModuleVersion = '0.2.0'
+    ModuleVersion = '0.2.1'
     GUID = 'c61dd5b7-9431-4df9-ae90-63a7e1809afe'
     Author = 'Doug Finke'
     Description = 'A PowerShell agent loop with editable transcript memory and PSAISuite model providers.'
@@ -15,7 +15,7 @@
             Tags = @('AI', 'Agent', 'PowerShell', 'PSAISuite', 'Freehand')
             ProjectUri = 'https://github.com/dfinke/PSFreehand'
             LicenseUri = 'https://github.com/dfinke/PSFreehand/blob/main/LICENSE'
-            ReleaseNotes = 'Adds Google Gemini model-turn support through PSAISuite 0.14.0.'
+            ReleaseNotes = 'Requires PSAISuite 0.14.0 or newer and clarifies installation and ACP setup.'
         }
     }
 }
