@@ -1,6 +1,9 @@
 # A persistent PowerShell runspace for one ACP conversation.
 #requires -Version 7.0
-param([Parameter(Mandatory)][string]$PipeName, [Parameter(Mandatory)][string]$InitialDirectory)
+param(
+    [Parameter(Mandatory)][string]$PipeName,
+    [Parameter(Mandatory)][string]$InitialDirectory
+)
 
 $ErrorActionPreference = 'Stop'
 $runspace = [runspacefactory]::CreateRunspace()

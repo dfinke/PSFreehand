@@ -1,7 +1,9 @@
 # ACP transport for Intelligent Terminal. Standard output is reserved for JSON-RPC.
 #requires -Version 7.0
 [CmdletBinding()]
-param()
+param(
+    [switch]$Quiet
+)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -21,21 +23,81 @@ $workers = @{}
 $inputReader = [IO.StreamReader]::new([Console]::OpenStandardInput(), [Text.UTF8Encoding]::new($false))
 $inputTask = $inputReader.ReadLineAsync()
 
-function Send-Json($Value) {
+function Send-Json {
+    <#
+    .SYNOPSIS
+    Writes a JSON-RPC message to the agent's standard output.
+    #>
+    param(
+        $Value
+    )
     [Console]::Out.WriteLine(($Value | ConvertTo-Json -Depth 100 -Compress))
     [Console]::Out.Flush()
 }
 
-function Send-Reply($Id, $Result) { Send-Json @{ jsonrpc = '2.0'; id = $Id; result = $Result } }
-function Send-Error($Id, [int]$Code, [string]$Message) {
-    Send-Json @{ jsonrpc = '2.0'; id = $Id; error = @{ code = $Code; message = $Message } }
+function Send-Reply {
+    <#
+    .SYNOPSIS
+    Sends a successful JSON-RPC response.
+    #>
+    param(
+        $Id,
+        $Result
+    )
+    Send-Json @{
+        jsonrpc = '2.0'
+        id      = $Id
+        result  = $Result
+    }
 }
 
-function Send-Update([string]$SessionId, $Update) {
-    Send-Json @{ jsonrpc = '2.0'; method = 'session/update'; params = @{ sessionId = $SessionId; update = $Update } }
+function Send-Error {
+    <#
+    .SYNOPSIS
+    Sends a JSON-RPC error response.
+    #>
+    param(
+        $Id,
+        [int]$Code,
+        [string]$Message
+    )
+    Send-Json @{
+        jsonrpc = '2.0'
+        id      = $Id
+        error   = @{
+            code    = $Code
+            message = $Message
+        }
+    }
 }
 
-function Save-Session([string]$SessionId) {
+function Send-Update {
+    <#
+    .SYNOPSIS
+    Sends an ACP session update notification.
+    #>
+    param(
+        [string]$SessionId,
+        $Update
+    )
+    Send-Json @{
+        jsonrpc = '2.0'
+        method  = 'session/update'
+        params  = @{
+            sessionId = $SessionId
+            update    = $Update
+        }
+    }
+}
+
+function Save-Session {
+    <#
+    .SYNOPSIS
+    Saves the persistent metadata for an ACP session.
+    #>
+    param(
+        [string]$SessionId
+    )
     $session = $sessions[$SessionId]
     $file = Join-Path $stateRoot "$SessionId.json"
     $data = @{
@@ -46,7 +108,14 @@ function Save-Session([string]$SessionId) {
     [IO.File]::WriteAllText($file, ($data | ConvertTo-Json -Compress), [Text.UTF8Encoding]::new($false))
 }
 
-function Start-Shell($Session) {
+function Start-Shell {
+    <#
+    .SYNOPSIS
+    Starts the persistent PowerShell runspace for an ACP session.
+    #>
+    param(
+        $Session
+    )
     if ($Session.Shell -and -not $Session.Shell.HasExited) { return }
     $pipeName = 'psfreehand-' + [guid]::NewGuid().ToString('N')
     $start = [Diagnostics.ProcessStartInfo]::new((Get-Process -Id $PID).Path)
@@ -61,7 +130,14 @@ function Start-Shell($Session) {
     $Session.Shell = [Diagnostics.Process]::Start($start)
 }
 
-function Stop-Shell($Session) {
+function Stop-Shell {
+    <#
+    .SYNOPSIS
+    Stops and disposes the persistent shell for an ACP session.
+    #>
+    param(
+        $Session
+    )
     if ($Session.Shell) {
         try { if (-not $Session.Shell.HasExited) { $Session.Shell.Kill($true); $Session.Shell.WaitForExit() } } catch { }
         $Session.Shell.Dispose()
@@ -69,7 +145,16 @@ function Stop-Shell($Session) {
     }
 }
 
-function Start-Prompt($Id, [string]$SessionId, $Prompt) {
+function Start-Prompt {
+    <#
+    .SYNOPSIS
+    Starts one PSFreehand worker for an ACP prompt.
+    #>
+    param(
+        $Id,
+        [string]$SessionId,
+        $Prompt
+    )
     if ($workers.ContainsKey($SessionId)) { Send-Error $Id -32000 'A turn is already running for this session.'; return }
     $text = @($Prompt | Where-Object type -eq 'text' | ForEach-Object text) -join "`n"
     if (-not $text) { Send-Error $Id -32602 'A text prompt is required.'; return }
@@ -77,12 +162,20 @@ function Start-Prompt($Id, [string]$SessionId, $Prompt) {
 
     $session = $sessions[$SessionId]
     Start-Shell $session
-    $scriptPath = Join-Path $PSScriptRoot 'PSFreehand.ps1'
     $start = [Diagnostics.ProcessStartInfo]::new((Get-Process -Id $PID).Path)
-    foreach ($arg in @('-NoLogo', '-NoProfile', '-NonInteractive', '-File', $scriptPath, '-Task', $text, '-Session', $session.path)) {
+    $manifestPath = Join-Path $PSScriptRoot 'PSFreehand.psd1'
+    $quote = {
+        param(
+            [string]$value
+        )
+        "'" + $value.Replace("'", "''") + "'"
+    }
+    $invoke = "Import-Module $(& $quote $manifestPath) -Force; Invoke-PSFreehand -Task $(& $quote $text) -Session $(& $quote $session.path)"
+    if ($Quiet) { $invoke += ' -Quiet' }
+    if ($session.started) { $invoke += ' -Continue' }
+    foreach ($arg in @('-NoLogo', '-NoProfile', '-NonInteractive', '-Command', $invoke)) {
         [void]$start.ArgumentList.Add($arg)
     }
-    if ($session.started) { $start.ArgumentList.Add('-Continue') }
     $start.WorkingDirectory = $session.cwd
     $start.Environment['PSFREEHAND_SHELL_PIPE'] = $session.ShellPipe
     $start.UseShellExecute = $false
