@@ -21,6 +21,12 @@ Describe 'PSFreehand release smoke tests' {
         Get-Command Start-PSFreehand -ErrorAction Stop | Should -Not -BeNullOrEmpty
     }
 
+    It 'validates the Gallery publish path in WhatIf mode' {
+        $publishScript = Join-Path (Split-Path $PSScriptRoot -Parent) 'PublishToGallery.ps1'
+
+        { & $publishScript -NuGetApiKey 'smoke-test-placeholder' -WhatIf } | Should -Not -Throw
+    }
+
     It 'records a successful model turn without making a network request' {
         $sessionPath = Join-Path ([IO.Path]::GetTempPath()) ('psfreehand-smoke-' + [guid]::NewGuid().ToString('N'))
         $mockResponse = [pscustomobject]@{
