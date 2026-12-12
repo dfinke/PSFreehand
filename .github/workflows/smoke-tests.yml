@@ -1,0 +1,37 @@
+name: PowerShell smoke tests
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out PSFreehand
+        uses: actions/checkout@v4
+
+      - name: Check out PSAISuite 0.14.0
+        uses: actions/checkout@v4
+        with:
+          repository: dfinke/PSAISuite
+          ref: 65125f38259d521df5231e2daf6525a58b26f4fc
+          path: .ci/PSAISuite
+
+      - name: Install Pester
+        shell: pwsh
+        run: Install-Module -Name Pester -MinimumVersion 5.0 -Force -Scope CurrentUser
+
+      - name: Run smoke regression tests
+        shell: pwsh
+        run: |
+          $psaiModuleRoot = Join-Path $env:GITHUB_WORKSPACE '.ci'
+          $env:PSModulePath = "$psaiModuleRoot;$env:PSModulePath"
+          Invoke-Pester -Path ./tests -CI

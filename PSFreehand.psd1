@@ -15,7 +15,7 @@
             Tags = @('AI', 'Agent', 'PowerShell', 'PSAISuite', 'Freehand')
             ProjectUri = 'https://github.com/dfinke/PSFreehand'
             LicenseUri = 'https://github.com/dfinke/PSFreehand/blob/main/LICENSE'
-            ReleaseNotes = 'Requires PSAISuite 0.14.0 or newer and clarifies installation and ACP setup.'
+            ReleaseNotes = 'See CHANGELOG.md for release history. Requires PSAISuite 0.14.0 or newer.'
         }
     }
 }

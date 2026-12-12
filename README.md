@@ -8,16 +8,19 @@ PSFreehand is a native PowerShell 7 implementation of the core [Freehand](https:
 - PSAISuite 0.14.0 or newer
 - An API key for the provider and access to the selected model
 
-PSAISuite 0.14.0 adds the model-turn adapters used here. If that version is not available from your configured PowerShell repository yet, install the branch currently under review:
+PSFreehand requires PSAISuite 0.14.0 or newer for its model-turn provider adapters.
+
+## Install from PowerShell Gallery
+
+After PSAISuite 0.14.0 or newer is available in your configured PowerShell repository, install both modules:
 
 ```powershell
-git clone --branch feature/invoke-model-turn https://github.com/dfinke/psaisuite.git .\PSAISuite-source
-Push-Location .\PSAISuite-source
-./InstallModule.ps1
-Pop-Location
+Install-Module -Name PSAISuite -MinimumVersion 0.14.0
+Install-Module -Name PSFreehand
+Import-Module PSFreehand
 ```
 
-See the [PSAISuite model-turn pull request](https://github.com/dfinke/psaisuite/pull/80) for that dependency's changes.
+The module manifest also declares PSAISuite as a required module. Install it explicitly first so the required version is clear and available before importing PSFreehand.
 
 Provider credentials are read from environment variables:
 
@@ -108,3 +111,14 @@ The ACP agent stores session transcripts under `%LOCALAPPDATA%\PSFreehand\sessio
 PSFreehand provides a command-line agent loop with OpenAI Responses, Anthropic Messages, and Google Gemini GenerateContent adapters through PSAISuite. Additional providers can be registered through PSAISuite's `Register-ModelTurnProvider`. Streaming model responses, image input, automatic context compaction, and approval controls are not implemented.
 
 `PublishToGallery.ps1` validates the module manifest and publishes the module when you are ready. Set `NugetAPIKey` or pass `-NuGetApiKey`; use `-WhatIf` to preview the publish action.
+
+## Run the smoke regression tests
+
+The offline smoke suite checks the manifest, module exports, and a mocked model turn without calling a provider API:
+
+```powershell
+Install-Module Pester -MinimumVersion 5.0 -Scope CurrentUser
+Invoke-Pester ./tests
+```
+
+See [CHANGELOG.md](CHANGELOG.md) for release history.
